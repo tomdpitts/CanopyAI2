@@ -41,6 +41,9 @@
 
 \AuthorNames{Thomas Pitts, Kunqi Li and Bin Liang}
 
+\TitleCitation{Latent Commonality Expectation-Maximisation for Box-supervised Tree Crown Instance Segmentation}
+\AuthorCitation{Pitts, T.; Li, K.; Liang, B.}
+
 
 \address[1]{%
 $^{1}$ \quad Data Science Institute, University of Technology Sydney, Sydney, NSW 2007, Australia}
@@ -64,7 +67,7 @@ $^{1}$ \quad Data Science Institute, University of Technology Sydney, Sydney, NS
 
 \abstract{Individual tree crown segmentation from aerial imagery yields tree-level inventories of woody vegetation, underpinning carbon stock estimation, biodiversity assessment and restoration monitoring at landscape scale. However, existing models are predominantly trained on dense-canopy forest imagery and degrade in savannas and drylands, where tree crowns are sparse, of variable appearance, and underrepresented in annotated benchmarks. We introduce LACE (LAtent Commonality Expectation-maximisation), a box-supervised instance segmentation model for very-high-resolution ($0.1$ m/px) aerial imagery. Its novel decoder-free module learns crown appearance from the commonality of embeddings across training boxes, contrasted against their surroundings. This approach distils a latent ``treeness'' from the feature space of a frozen DINOv3-web Vision Transformer (ViT-L/16) encoder to derive masks from the boxes of a DINO-DETR detector. On the multi-biome OAM-TCD holdout test set, LACE trained on $900$ box-annotated images outperforms the OAM-TCD authors' Mask R-CNN trained on ${\sim}4.2$k polygon-annotated images (mask average precision, AP$_{50}$, $0.714$ vs $0.648$) with an estimated $14\times$ fewer annotator-hours, as well as the strongest evaluated box-supervised baseline, BoxTeacher ($0.664$). It also leads every model evaluated on $236$ unseen sparse-canopy tiles ($0.743$ vs BoxTeacher's $0.721$) and, given identical boxes, its module outperforms the mask-pretrained Segment Anything Model~3 ($0.714$ vs $0.701$). LACE demonstrates that accurate tree crown segmentation no longer requires polygon masks, opening crown mapping to sparse-canopy landscapes where annotated datasets remain scarce.}
 
-\keyword{individual tree crown segmentation; box-supervised instance segmentation; drylands; self-supervised features; aerial RGB imagery} 
+\keyword{individual tree crown segmentation; box-supervised instance segmentation; tree inventory; self-supervised features; very high resolution aerial imagery} 
 
 \begin{document}
 
@@ -86,7 +89,7 @@ Table~\ref{tab:gap} (Appendix~\ref{app:gap}) summarises representative deep-lear
 \caption{Open savanna holdout tile (OAM-TCD $397$, $512$~px crop). Its LACE$-$Mask R-CNN (OAM-TCD) AP$_{50}$ margin ($+0.020$) lies below the open-ground median ($+0.048$). Each model is shown at its own best-F1 threshold.\label{fig:qual}}
 \end{figure}
 
-We see two contributing factors to the exclusion of sparse-canopy biomes. The first is spatial resolution: individual tree crown (ITC) delineation requires VHR imagery~\cite{oamtcd}, ideally ${\leq}0.1$~m/px as from UAV surveys~\cite{oamtcd}, beyond most publicly available satellite RGB at $5$--$10$~m/px (e.g.\ Sentinel-2~\cite{drusch2012}). To illustrate, downsampling the OpenAerialMap Tree Crown Delineation (OAM-TCD) holdout set used in this work ($439$ images, $25{,}705$ crowns) from its native $0.1$~m/px to a $1$~m Ground Sample Distance (GSD) leaves $25.0\%$ of crowns enclosing no complete pixel. At $1$~m/px, 25\% of crowns in this representative dataset would therefore be effectively undetectable. 
+We see two contributing factors to the exclusion of sparse-canopy biomes. The first is spatial resolution: individual tree crown (ITC) delineation requires VHR imagery, ideally ${\leq}0.1$~m/px as from UAV surveys~\cite{oamtcd}, beyond most publicly available satellite RGB at $5$--$10$~m/px (e.g.\ Sentinel-2~\cite{drusch2012}). To illustrate, downsampling the OpenAerialMap Tree Crown Delineation (OAM-TCD) holdout set used in this work ($439$ images, $25{,}705$ crowns) from its native $0.1$~m/px to a $1$~m Ground Sample Distance (GSD) leaves $25.0\%$ of crowns enclosing no complete pixel. At $1$~m/px, $1$ in $4$ crowns in this representative dataset would therefore be effectively undetectable. 
 
 The second is that conventional global tree cover maps such as Hansen et al.~\cite{hansen2013} systematically underestimate tree cover in drylands~\cite{fagan2020} and are markedly less accurate outside closed-canopy forests~\cite{brandtstolle2021}, while biomass and carbon products used for drylands~\cite{baccini2012,avitabile2016,bouvet2018} typically apply a single method to forest and dryland vegetation alike~\cite{tucker2023}. We speculate that this has led to a self-reinforcing cycle: under-counting makes woody biomass in sparse-canopy biomes appear too scarce to justify annotation effort, which in turn hinders tree crown detection and segmentation in exactly the biomes where cover is most uncertain~\cite{bastin2017}. Tucker et al.~\cite{tucker2023} found that ``areas with scattered trees are often represented by zero values'', since ``previous models are rarely developed, trained and validated with plots of very sparse tree cover''. Since TCIS models remain overwhelmingly supervised (Table~\ref{tab:gap}), datasets precede models. This is beginning to change: SelvaBox~\cite{selvabox} and SelvaMask~\cite{selvamask} have broadened geographic coverage of dense-canopy annotations, and OAM-TCD~\cite{oamtcd} includes a variety of biomes, including urban, tundra and savanna.
 
@@ -98,14 +101,14 @@ Strong self-supervised features present the possibility of leveraging the encodi
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/concept_commonality.pdf}
-\caption{Intuition behind LACE. Given highly compressed verbal representations (words), the shared subject can be inferred even though some entries (``dirt'', ``car'') are unrelated (top). Likewise, given only box crops of diverse tree crowns, LACE infers the correct target from groups of features (Figure~\ref{fig:masker-fit}) (bottom). Crops are OAM-TCD training boxes, including man-made objects such as roads and cars.\label{fig:concept}}
+\caption{Intuition behind LACE. Given highly compressed verbal representations (words), the shared subject can be inferred even though some entries (``dirt'', ``car'') are unrelated (top). Likewise, given only box crops of diverse tree crowns, LACE infers the correct target from groups of features (bottom; see Figure~\ref{fig:masker-fit}). Crops are OAM-TCD training boxes, including man-made objects such as roads and cars.\label{fig:concept}}
 \end{figure}
 
 Our contributions are threefold:
 \begin{itemize}
 \item A novel, decoder-free expectation-\hspace{0pt}maximisation (EM) box-to-mask module that isolates crowns in frozen DINOv3-web Vision Transformer (ViT-L/16)~\cite{dinov3} features from the latent commonality of the GT boxes alone. Given identical detector boxes, the module outperforms the mask-pretrained foundation model Segment Anything Model~3 (SAM~3) at AP$_{50}$, and BoxTeacher's own mask head on BoxTeacher's boxes (Section~\ref{sec:samebox}).
 \item A finding that a box-supervised model can outperform the strongest released mask-supervised TCIS models: LAtent Commonality Expectation-maximisation (LACE), trained on $900$ box-labelled images, beats the OAM-TCD authors' Mask R-CNN, trained on $4{,}169$ polygon-labelled images, at mask AP$_{50}$ ($0.714$ vs $0.648$), mask AP$_{50:95}$ ($0.342$ vs $0.333$) and instance F1 ($0.700$ vs $0.688$), with $14\times$ fewer annotator-hours.
-\item A benchmark comparison of the key box- and mask-supervised state-of-the-art (SOTA) models in the TCIS space, every one re-run and re-scored by us under a single protocol (Appendix~\ref{app:protocol}), and costed in annotator-hours: LACE needs $14\times$ fewer than the OAM-TCD authors' Mask R-CNN while scoring $0.066$ higher at AP$_{50}$ (Figure~\ref{fig:cost}).
+\item A benchmark comparison of the key box- and mask-supervised state-of-the-art (SOTA) models in the TCIS space, every one re-run and re-scored by us under a single protocol (Appendix~\ref{app:protocol}), and costed in annotator-hours: LACE needs $14\times$ fewer annotator-hours than the OAM-TCD authors' Mask R-CNN while scoring $0.066$ higher at AP$_{50}$ (Figure~\ref{fig:cost}).
 \end{itemize}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:LACE} describes LACE, centred on the box-to-mask module (Section~\ref{sec:masker}) and its posterior-derived confidence (Section~\ref{sec:scorer}). Section~\ref{sec:results} benchmarks LACE against box- and mask-supervised baselines on OAM-TCD, costs each in annotator-hours (Section~\ref{sec:cost}), compares box-to-mask modules on identical boxes (Section~\ref{sec:samebox}), tests zero-shot transfer (Section~\ref{sec:phenobench}) and ablates its components (Section~\ref{sec:ablation}). Section~\ref{sec:discussion} discusses limitations and implications, and Section~\ref{sec:conclusions} concludes.
@@ -144,16 +147,16 @@ Our method produces instance masks for individual tree crowns using bounding-box
 \ifdefined\extralength\end{adjustwidth}\fi
 \end{figure}
 
-\subsection{Box detector}
+\subsection{Box Detector}
 \label{sec:detector}
 
 %CHECK canopy-ignore wording vs dino_det/README.md (unmatched query, box >= 50% canopy, no negative cls loss)
 Detection uses the DEtection TRansformer (DETR)-style detector DINO~\cite{dinodetr}, which we write DINO-DETR to distinguish it from the self-supervised DINO encoders, with a Swin-L~\cite{swin} backbone. We initialise it from generic COCO-trained weights and train it with a single tree class on the bounding boxes of the $792$ training images only. Where OAM-TCD marks a region as canopy, a predicted box with $\geq 50\%$ of its area inside the canopy is ignored, mirroring the crowd rule used in evaluation. Each $2048$~px tile is processed as a $3 \times 3$ grid of overlapping $1024$~px subtiles. Boxes scoring below $0.05$ are dropped. The detector score $s$ of each box is DINO-DETR's class probability. Optimisation and stitching details are given in Table~\ref{tab:config}.
 
-\subsection{Dense features by phase interlacing}
+\subsection{Dense Features by Phase Interlacing}
 \label{sec:features}
 
-A ViT with patch size $p$ emits one embedding per $p \times p$ patch, giving a feature grid $p$ times coarser than the image. We evaluate the frozen encoder sixteen times per tile, shifting the input by $(\delta_y, \delta_x) \in \{0, p/4, p/2, 3p/4\}^2$, and interlace the sixteen grids. With $p = 16$ this yields a $4$~px lattice, or in other words, building a lattice of $16$~px embeddings each centered on a separate $4$~px patch. Writing $F^{(\delta_y,\delta_x)}$ for the grid from one offset, the assembled feature tensor $\widetilde F$ is
+A ViT with patch size $p$ emits one embedding per $p \times p$ patch, giving a feature grid $p$ times coarser than the image. We evaluate the frozen encoder sixteen times per tile, shifting the input by $(\delta_y, \delta_x) \in \{0, p/4, p/2, 3p/4\}^2$, and interlace the sixteen grids. With $p = 16$ this yields a $4$~px lattice of $16$~px embeddings, each centred on a separate $4$~px patch. Writing $F^{(\delta_y,\delta_x)}$ for the grid from one offset, the assembled feature tensor $\widetilde F$ is
 
 \begin{equation}
 \begin{split}
@@ -170,7 +173,7 @@ Encoding uses DINOv3 ViT-L/16 with weights frozen throughout. On OAM-TCD we take
 
 %CHECK registration test was run on the 8 px grid
 
-\subsection{Box-to-mask module}
+\subsection{Box-to-mask Module}
 \label{sec:masker}
 
 Given a detection box, the task remains to decide which of its cells belong to the crown. The challenge is that a valid box will almost always contain pixels of the ground or surrounding objects as well, because crowns are not rectangular. We treat this as foreground/background discrimination in a whitened feature space, with the model fitted once on training tiles (using only boxes; Algorithm~\ref{alg:fit}) and then held fixed.
@@ -268,7 +271,7 @@ Fitting is deterministic given the seed. The module is fitted on the $8$~px latt
 The posterior $p_{fg}$ of each predicted box lives on the $4$~px feature grid, so we upsample it to the native $2048$~px tile with a guided filter~\cite{guidedfilter} that uses the RGB tile as its guide, so that mask boundaries follow edges in the image rather than the feature grid. Pixels above a mask threshold $\tau$ form the predicted crown mask, which is intersected with the box, so a mask is contained in its box by construction rather than by penalty. $\tau$ is set per box to $0.33$ times the maximum of the filtered posterior inside the box, so that small crowns under-covered by imprecise predicted boxes are recovered. The prior weight $\alpha = 0.3$ scales the box-derived spatial term in Equation~\eqref{eq:posterior}: values $< 1$ relax reliance on a \emph{predicted} box, which is not always precise, so that the appearance term dominates. The concentration $\kappa$ is raised from $10$ at fitting to $16$ at inference in Equations~\eqref{eq:bgll} and~\eqref{eq:logratio}, sharpening the appearance term $\bar A$, which is zero-mean within each box.
 
 
-\subsection{Confidence from the mask posterior}
+\subsection{Confidence from the Mask Posterior}
 \label{sec:scorer}
 
 The detector score $s$ (Section~\ref{sec:detector}) rates whether a crown is present in the box, not how good the resulting mask (Section~\ref{sec:masker}) is. To generate a confidence score we can reduce the posterior over the $\lvert B \rvert$ cells of a box $B$ to two terms.
@@ -286,7 +289,7 @@ Because the mean-centring of Equation~\eqref{eq:meancentre} sets the mean of $\b
 A small multi-layer perceptron (MLP) gives the final mask-aware confidence $\hat s$. It takes four inputs per detection: $s$, $\log(\bar p\, D)$, the log box height $\log h$, and $\mathrm{IoU}_{\uparrow}$, the largest box IoU with any higher-scoring detection, which marks likely duplicates. It has one hidden layer of 64 units, trained on the validation detections to predict whether each matches a GT crown at box IoU $\geq 0.5$; detections falling in canopy are excluded, as they are in scoring. The deployed $\hat s$ is the mean of $25$ such MLPs ($5$ seeds $\times$ $5$ validation folds).
 
 
-\subsection{Supervision and model selection}
+\subsection{Supervision and Model Selection}
 \label{sec:labels}
 
 % field norm (verified 2026-11-26): BoxInst Table 1 caption "Ablation study on the hyper-parameters in the proposed mask loss on the COCO val2017 split ... by using tau = 0.1"; Box2Mask Sec 4.6 "We conduct ablation studies on Pascal VOC dataset", Table 13 "the best performance (39.4% AP) is obtained when we set beta1 = 2.0 and beta1 [sic] = 6.0"; PDFs ~/dphil/refs/lace_bib_pdfs/{boxinst,box2mask}.pdf
@@ -296,12 +299,12 @@ No crown polygon is read at any stage of encoding, detection or mask fitting, an
 \label{sec:results}
 
 \subsection{Datasets}
-The OAM-TCD dataset~\cite{oamtcd}, introduced by Veitch-Michaelis et al., uses OpenAerialMap (OAM)~\cite{oam} VHR RGB imagery and provides $5072$ $2048\times2048$~px images at $0.1$~m/px resolution with associated human-labelled instance masks for over $280$k individual and $56$k groups of trees (``canopy''). The OAM-TCD dataset provides polygon masks, as well as a broad range of ecological biomes, also including examples of the savanna \& dryland landscapes so scarce in existing annotated datasets. To our knowledge it is the only public dataset with individual crown masks spanning sparse-canopy biomes, and is therefore the only benchmark on which sparse-canopy TCIS can be measured.
+The OAM-TCD dataset~\cite{oamtcd}, introduced by Veitch-Michaelis et al., uses OpenAerialMap (OAM)~\cite{oam} VHR RGB imagery and provides $5{,}072$ $2048\times2048$~px images at $0.1$~m/px resolution with associated human-labelled instance masks for over $280$k individual and $56$k groups of trees (``canopy''). The OAM-TCD dataset provides polygon masks, as well as a broad range of ecological biomes, also including examples of the savanna \& dryland landscapes so scarce in existing annotated datasets. To our knowledge it is the only public dataset with individual crown masks spanning sparse-canopy biomes, and is therefore the only benchmark on which sparse-canopy TCIS can be measured.
 
-Of the $5072$ images in the OAM-TCD dataset, $439$ are reserved as a holdout benchmark test set, allowing for a global multi-biome comparison between models (Table~\ref{tab:test-biomes}, Appendix~\ref{app:datasets}). The $439$-image test set contains $25{,}705$ ITC annotations, and $366$ images within the set contain $\geq 1$ crown, i.e., $73$ of the images have $0$ ITCs. The same test set also contains $6{,}782$ canopy annotations, which are groups of trees in a wide range of real-world sizes. During creation of the dataset, human annotators were told to use the canopy class when it was not possible to reliably delineate individual trees, including when it was ``not obvious whether a tree was an individual or multiple''. The densest tile holds $422$ individual crowns, and the median tile holds $29$. Our $900$ training images are a random sample (seed $0$) of the OAM-TCD training tiles that contain at least one individual crown, split by tile into $792$ for training and $108$ for validation.
+Of the $5{,}072$ images in the OAM-TCD dataset, $439$ are reserved as a holdout benchmark test set, allowing for a global multi-biome comparison between models (Table~\ref{tab:test-biomes}, Appendix~\ref{app:datasets}). The $439$-image test set contains $25{,}705$ ITC annotations, and $366$ images within the set contain $\geq 1$ crown, i.e., $73$ of the images have $0$ ITCs. The same test set also contains $6{,}782$ canopy annotations, which are groups of trees in a wide range of real-world sizes. During creation of the dataset, human annotators were told to use the canopy class when it was not possible to reliably delineate individual trees, including when it was ``not obvious whether a tree was an individual or multiple''. The densest tile holds $422$ individual crowns, and the median tile holds $29$. Our $900$ training images are a random sample (seed $0$) of the OAM-TCD training tiles that contain at least one individual crown, split by tile into $792$ for training and $108$ for validation.
 
 
-\subsection{Implementation details}
+\subsection{Implementation Details}
 \label{sec:implementation}
 
 Table~\ref{tab:config} (Appendix~\ref{app:selection}) collects every key configuration used. The EM fit requires only a central processing unit (CPU) and completes in minutes. It is performed once, and the same fitted masker is used for every result reported.
@@ -329,7 +332,7 @@ For TCIS, we restrict our evaluation to OAM-TCD's Tree class (cat=2). One approa
 \textbf{AP\boldmath$_{50}$}\,$\uparrow$ &
 \textbf{TP}\,$\uparrow$ & \textbf{FP}\,$\downarrow$ & \textbf{FN}\,$\downarrow$ & \textbf{F1}\,$\uparrow$ \\
 \midrule
-Mask R-CNN (OAM-TCD) & masks & $4169$ & $0.648$ & $0.333$ & $0.665$ & $17{,}134$ & $6{,}983$ & $8{,}571$ & $0.688$ \\
+Mask R-CNN (OAM-TCD) & masks & $4{,}169$ & $0.648$ & $0.333$ & $0.665$ & $17{,}134$ & $6{,}983$ & $8{,}571$ & $0.688$ \\
 Detectree2 R-101 & masks & $900$ & $0.630$ & $0.310$ & $0.651$ & $15{,}967$ & $8{,}766$ & $9{,}738$ & $0.633$ \\
 \addlinespace[2pt]
 Box2Mask Swin-L & box & $900$ & $0.589$ & $0.245$ & $0.620$ & $14{,}653$ & $\mathbf{5{,}460}$ & $11{,}052$ & $0.640$ \\
@@ -342,7 +345,7 @@ BoxTeacher Swin-B & box & $900$ & $0.664$ & $0.305$ & $0.703$ & $16{,}218$ & $7{
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:oamtcd439} summarises our model's performance across COCO average precision (AP; with a single class, mAP and AP are the same) for OAM-TCD. Every baseline in Table~\ref{tab:oamtcd439} was re-run and re-scored by us under a single protocol (Appendix~\ref{app:protocol}), over all $439$ images including those with zero predictions. We use COCO defaults with three exceptions: maxDets $600$ in place of $100$, necessary since tiles in the test dataset contain up to 422 GT crowns; score floor $0.05$, inherited from Meta FAIR's Detectron2 test-time default setting~\cite{detectron2}; and canopy as \texttt{iscrowd} as discussed above.  Each baseline was run in its own native prediction geometry, so only the measurement is held fixed, and we comment in Table~\ref{tab:geometry} on any configuration choice that materially affects a row. Box2Mask and BoxTeacher were trained by us with identical supervision to LACE ($900$ images, boxes only), using their strongest released COCO box-supervised checkpoints, Swin-L and Swin-B backbones respectively (no Swin-L BoxTeacher has been released). Box2Mask reaches $0.589$ mask AP$_{50}$, and BoxTeacher reaches $0.664$ against LACE's $0.714$ under the same scorer. LACE is ahead of Mask R-CNN (OAM-TCD) at AP$_{50}$ ($0.714$ against $0.648$) and at box AP$_{50}$ ($0.747$ against $0.665$). Its figure here is well above the published $0.432$ because our protocol is more favourable to it: restoring Detectron2's default proposal budget alone lifts it from $0.585$ to $0.648$ (Table~\ref{tab:rpn}). LACE's margin has two sources, both trained on boxes alone: a stronger detector (box AP$_{50}$ $0.747$ against $0.703$ for BoxTeacher) and the box-to-mask module, which we isolate in Section~\ref{sec:samebox}. Backbone size alone does not order the table: Box2Mask, with the same Swin-L backbone as LACE's detector, trails BoxTeacher's Swin-B by $0.075$. Because the module is decoupled from detection, it can mask any detector's boxes, and every gain in box detection carries over to masks with no further annotation (Section~\ref{sec:samebox}).
+Table~\ref{tab:oamtcd439} summarises our model's performance across COCO average precision (AP; with a single class, mAP and AP are the same) for OAM-TCD. Every baseline in Table~\ref{tab:oamtcd439} was re-run and re-scored by us under a single protocol (Appendix~\ref{app:protocol}), over all $439$ images including those with zero predictions. We use COCO defaults with three exceptions: maxDets $600$ in place of $100$, necessary since tiles in the test dataset contain up to 422 GT crowns; score floor $0.05$, inherited from Meta FAIR's Detectron2 test-time default setting~\cite{detectron2}; and canopy as \texttt{iscrowd} as discussed above.  Each baseline was run in its own native prediction geometry, so only the measurement is held fixed, and we comment in Table~\ref{tab:geometry} on any configuration choice that materially affects a row. Box2Mask and BoxTeacher were trained by us with identical supervision to LACE ($900$ images, boxes only), using their strongest released COCO box-supervised checkpoints, Swin-L and Swin-B backbones respectively (no Swin-L BoxTeacher has been released). Box2Mask reaches $0.589$ mask AP$_{50}$, and BoxTeacher reaches $0.664$ against LACE's $0.714$ under the same scorer. LACE is ahead of Mask R-CNN (OAM-TCD) at AP$_{50}$ ($0.714$ against $0.648$) and at box AP$_{50}$ ($0.747$ against $0.665$). The Mask R-CNN (OAM-TCD) score here is well above the published $0.432$ because our protocol is more favourable to it: restoring Detectron2's default proposal budget alone lifts it from $0.585$ to $0.648$ (Table~\ref{tab:rpn}). LACE's margin has two sources, both trained on boxes alone: a stronger detector (box AP$_{50}$ $0.747$ against $0.703$ for BoxTeacher) and the box-to-mask module, which we isolate in Section~\ref{sec:samebox}. Backbone size alone does not order the table: Box2Mask, with the same Swin-L backbone as LACE's detector, trails BoxTeacher's Swin-B by $0.075$. Because the module is decoupled from detection, it can mask any detector's boxes, and every gain in box detection carries over to masks with no further annotation (Section~\ref{sec:samebox}).
 
 LACE also has the highest F1 ($0.700$), with the most true positives (TP) and fewest false negatives (FN; i.e. missed crowns), at the same IoU $\geq 0.5$ matching threshold~\cite{ball2023,weinstein2020,hao2021,plesoianu2020}. Box2Mask (Swin-L) produces the fewest false positives (FP), but is more cautious across the board and consequently produces significantly fewer true positives and more false negatives than other models, resulting in an F1 score of $0.640$.
 
@@ -363,7 +366,7 @@ Figure~\ref{fig:cost} sets each row of Table~\ref{tab:oamtcd439} against an esti
 The $439$-tile holdout holds $369$ forest tiles but only $16$ savanna and dryland tiles (Table~\ref{tab:test-biomes}), too few to measure on their own. To test model efficacy on sparse-canopy biomes such as savanna and dryland, we therefore take a `sparse-canopy' slice of the OAM-TCD data: $236$ tiles carrying $14{,}937$ crowns, none of which appears among the $900$ training images. We reuse models on this slice without any additional training or fine-tuning; Table~\ref{tab:sparse236} reports the result. To generate the slice, we categorise by the OAM-TCD dataset's own metadata which includes a \textit{biome} category for each image and select the most appropriate biomes by name, listed in Table~\ref{tab:sparse-biomes} (Appendix~\ref{app:datasets}). The slice is sparse by the yardstick of the Food and Agriculture Organization (FAO) as well as by name: labelled tree cover on its median tile is $7.5\%$, below the $10\%$ canopy cover at which FAO counts land as forest~\cite{fao2018terms}, and $59.3\%$ of its tiles fall under that line, compared with $31.0\%$ of the tiles drawn from the six forest biomes (labelled cover is a lower bound wherever annotators left gaps).
 
 \begin{table}[H]
-\caption{Instance segmentation on the sparse-canopy OAM-TCD slice ($236$ tiles, $14{,}937$ crowns, $220$ of them from OAM-TCD's training split; no tile shared with our $900$ training images). N.B. Mask R-CNN (OAM-TCD) is omitted because it was trained on OAM-TCD's full training split, which contains most of these tiles. Canopy is scored as \texttt{iscrowd} throughout, as in Table~\ref{tab:oamtcd439}. All rows are single runs. All LACE mask AP margins are significant (paired tile bootstrap, as in Table~\ref{tab:oamtcd439}). TP/FP/FN/F1 as in Table~\ref{tab:oamtcd439}.\label{tab:sparse236}} \newcolumntype{C}{>{\centering\arraybackslash}X}
+\caption{Instance segmentation on the sparse-canopy OAM-TCD slice ($236$ tiles, $14{,}937$ crowns, $220$ of the tiles from OAM-TCD's training split; no tile shared with our $900$ training images). N.B. Mask R-CNN (OAM-TCD) is omitted because it was trained on OAM-TCD's full training split, which contains most of these tiles. Canopy is scored as \texttt{iscrowd} throughout, as in Table~\ref{tab:oamtcd439}. All rows are single runs. All LACE mask AP margins are significant (paired tile bootstrap, as in Table~\ref{tab:oamtcd439}). TP/FP/FN/F1 as in Table~\ref{tab:oamtcd439}.\label{tab:sparse236}} \newcolumntype{C}{>{\centering\arraybackslash}X}
 % TP/FP/FN/F1 (2026-11-25): figs/table1_best_f1.py -> figs/table1_best_f1.json (mask IoU >= 0.5, per-row best-F1 score threshold, canopy-ignored preds dropped)
 \setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\textwidth}{lCCCCCCC}
@@ -444,7 +447,7 @@ $\Delta$ [$95\%$ CI] & $+0.013$ & $+0.030$ & $+0.016$ & & & & & \\
 \end{tabularx}
 \end{table}
 
-\subsection{Zero-shot transfer}
+\subsection{Zero-shot Transfer}
 \label{sec:phenobench}
 
 % added 2026-11-14; source: zeroshot_phenobench/results/val/summary.json and README.md (draft: zeroshot_phenobench/paper_proposal.tex)
@@ -476,7 +479,7 @@ LACE interlaces offset passes of the frozen encoder into a real $4$~px grid (Sec
 The box-to-mask module owes most of its accuracy to two components, E-step mean-centring and the spatial prior. Mean-centring (Equation~\eqref{eq:meancentre}) scores each cell against its own box, removing the background the box shares with its surroundings. It is the largest single effect, lifting mean crown IoU by $0.054$ on GT boxes and $0.059$ on LACE's predicted boxes (Table~\ref{tab:components}, validation split). M-step repulsion (Equation~\eqref{eq:contrastive}) removes the same background from the prototype side, a second route that lifts predicted-box crown IoU by $0.020$ on its own. Combined, the two give the best result on both GT and predicted boxes, although the repulsion adds only an additional $0.003$ and $0.0015$ respectively after mean-centring is applied.
 
 \begin{table}[H]
-\caption{M-step repulsion against E-step mean-centring, $K_{fg}=16$, EM seed $0$, $108$ validation tiles, all on the deployed $4$~px path. ``Absolute'' disables mean-centring both when the masker is fitted and when it is applied. Mean per-crown mask IoU over $7041$ crowns for the oracle-box column and $6143$ box-matched true positives of the LACE detector for the predicted-box column.\label{tab:components}}
+\caption{M-step repulsion against E-step mean-centring, $K_{fg}=16$, EM seed $0$, $108$ validation tiles, all on the deployed $4$~px path. ``Absolute'' disables mean-centring both when the masker is fitted and when it is applied. Mean per-crown mask IoU over $7{,}041$ crowns for the oracle-box column and $6{,}143$ box-matched true positives of the LACE detector for the predicted-box column.\label{tab:components}}
 % source (2026-11-10): dino_det/results/abl_d1/components.json, table "fit+infer" (pre-registration ABL-D1 item 4, dino_det/README.md)
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \begin{tabularx}{\textwidth}{llCC}
@@ -549,7 +552,7 @@ One important implication of our results is that TCIS on OAM-TCD is a detection-
 \subsection{Limitations}
 \label{sec:limitations}
 
-Box-supervised models have an additional subtle disadvantage to their mask-supervised counterparts besides. Human annotations function as the ground truth, though strictly they are reference data and subject to error~\cite{foody2010,olofsson2014}, and therefore any manually annotated dataset naturally contains idiosyncrasies and a degree of interpretation in its annotations. This is particularly the case with respect to edge cases and ambiguities. Mask-supervised models are able to learn these annotation conventions to some degree, whereas box-supervised models are measured by an unseen yardstick. They are fully reliant on agreement between the actual real-world ground truth and the dataset's version of it, having not had any opportunity to adjust to the reference data's biases. This reliance is most limiting in dense canopy, where reference data often attempt definitive delineations that the image cannot support~\cite{ball2023,steier2024}.
+Box-supervised models have an additional subtle disadvantage to their mask-supervised counterparts. Human annotations function as the ground truth, though strictly they are reference data and subject to error~\cite{foody2010,olofsson2014}, and therefore any manually annotated dataset naturally contains idiosyncrasies and a degree of interpretation in its annotations. This is particularly the case with respect to edge cases and ambiguities. Mask-supervised models are able to learn these annotation conventions to some degree, whereas box-supervised models are measured by an unseen yardstick. They are fully reliant on agreement between the actual real-world ground truth and the dataset's version of it, having not had any opportunity to adjust to the reference data's biases. This reliance is most limiting in dense canopy, where reference data often attempt definitive delineations that the image cannot support~\cite{ball2023,steier2024}.
 
 % source (verified 2026-11-16): dino_det/results/guidectl/guidectl_test.json (pre-registration GC-test, R3 rows, test 439): guided - bilinear AP75 +0.0255, AP50:95 +0.0120, AP50 +0.0043; LACE AP75 0.2713. Restor AP75 0.2968 = native_raster/scored_restor_rpn1000_r2048_tree.json (canopy_neutral_crowd)
 By taking the $4$~px interlaced grid as the unit of crown delineation, LACE has a disadvantage relative to pixel-based maskers: its posterior is defined on a grid four times coarser than the image. The guided upsampling of Section~\ref{sec:inference} compensates for this at the native raster by letting the image decide where a boundary falls between cells. On the test set it adds $+0.026$ AP$_{75}$ and $+0.012$ AP$_{50:95}$ over bilinear upsampling (AP$_{50}$ $+0.004$), while a blur with no image guide and the RGB of a different tile both fall below bilinear on every metric, so the gain comes from the image's own edges rather than from smoothing. LACE leads the Mask R-CNN on AP$_{50:95}$ ($0.342$ against $0.333$) but still trails it at certain strict IoUs (e.g.\ AP$_{75}$ $0.271$ against $0.297$). This is a key trade-off of using a masker that has not been trained on polygon masks. Further exploration of new boundary-aware decoder modules and approaches~\cite{zhang2024boundary, bare} would be a natural next step to improve performance at strict IoU configurations.
@@ -580,10 +583,10 @@ Our end-to-end evaluation uses OAM-TCD, currently the only multi-biome tree crow
 
 \informedconsent{Not applicable.}
 
-\dataavailability{The dataset used in this study is publicly available: the OAM-TCD dataset~\cite{oamtcd}. All code for LACE, together with the training configurations, model checkpoints and evaluation scripts needed to reproduce every table in this paper, will be released upon publication.}
+\dataavailability{The dataset used in this study is publicly available: the OAM-TCD dataset~\cite{oamtcd} (\url{https://huggingface.co/datasets/restor/tcd}). All aerial imagery shown in the figures is from OAM-TCD, contributed by OpenAerialMap users to the Open Imagery Network under the CC BY 4.0 licence (\url{https://creativecommons.org/licenses/by/4.0/}), and has been cropped and overlaid with annotations and model predictions. All code for LACE, together with the training configurations, model checkpoints and evaluation scripts needed to reproduce every table in this paper, will be released upon publication at \url{https://github.com/tomdpitts/LACE}.}
 
 
-\acknowledgments{During the preparation of this study, the authors used a large language model coding assistant, Anthropic's Claude Code (Claude Opus 5.4 and 5.5), for the purposes of writing and debugging the LACE implementation and evaluation code, launching and logging experiments, drafting and revising certain passages of this manuscript, and rendering graphics. The research questions, method concept and design, choice of datasets and baselines, experiment design, graphic design \& layout, all commentary, and interpretation of results are the authors' own; the assistant was used by the first author alone, who directed and checked every experiment from which the reported numbers come. The authors have reviewed and edited the output and take full responsibility for the content of this publication.}
+\acknowledgments{During the preparation of this study, the authors used a large language model coding assistant, Anthropic's Claude Code (Claude Opus 5.4 and 5.5), for the purposes of writing and debugging the LACE implementation and evaluation code, launching and logging experiments, drafting and revising short passages of the manuscript, and rendering graphics. The research questions, method concept and design, choice of datasets and baselines, experiment design, graphic design \& layout, the manuscript text, all commentary, and interpretation of results are the authors' own; the assistant was used by the first author alone, who directed and checked every experiment from which the reported numbers come. The authors have reviewed and edited the output and take full responsibility for the content of this publication.}
 
 \conflictsofinterest{The authors declare no conflicts of interest.}
 
@@ -639,7 +642,7 @@ WWF & World Wildlife Fund (terrestrial biome classification)
 \section{Additional Method and Experimental Details}
 \label{app:details}
 
-\subsection{Tree crown methods by annotation type}
+\subsection{Tree Crown Methods by Annotation Type}
 \label{app:gap}
 
 % 2026-11-30 tab:gap redesigned: scope = RGB at inference, UAV/airborne; non-RGB methods listed in a final excluded group; GSD and Extra-net columns dropped.
@@ -658,7 +661,7 @@ WWF & World Wildlife Fund (terrestrial biome classification)
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
-\caption{Tree crown methods for UAV and airborne imagery, in order of publication. \emph{Input}: at inference. \emph{Training labels} and \emph{Training data}: as published. \emph{Evaluation}: biome groups evaluated in the original publication. Table~\ref{tab:oamtcd439} compares every tree crown method here that outputs masks, takes only RGB at inference, can be trained on OAM-TCD's box or polygon labels without LiDAR, and has runnable public code, alongside the generic box-supervised methods Box2Mask~\cite{box2mask} and BoxTeacher~\cite{boxteacher}; SAM\,3~\cite{sam3} is compared as a box-prompted masker (Tables~\ref{tab:samebox} and~\ref{tab:btbox-test}).}
+\caption{Tree crown methods for UAV and airborne imagery, in order of publication. \emph{Input}: at inference. \emph{Training labels} and \emph{Training data}: as published. \emph{Evaluation}: biome groups evaluated in the original publication. Table~\ref{tab:oamtcd439} compares every tree crown method here that outputs masks, takes only RGB at inference, can be trained on OAM-TCD's box or polygon labels without LiDAR, and has runnable public code, alongside the generic box-supervised methods Box2Mask~\cite{box2mask} and BoxTeacher~\cite{boxteacher}; SAM\,3~\cite{sam3} is compared as a box-prompted masker (Table~\ref{tab:samebox}).}
 \label{tab:gap}
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}m{2.6cm} l >{\raggedright\arraybackslash}m{2.6cm} >{\raggedright\arraybackslash}X l ccc@{}}
@@ -696,7 +699,7 @@ Biome groups of World Wildlife Fund (WWF) terrestrial biomes~\cite{olson2001} as
 
 CrownViM~\cite{crownvim}, FG-TreeSeg~\cite{fgtreeseg}, StarDist~\cite{tong2025}, TreeCoG~\cite{treecog} and Tree-SAM~\cite{treesam} are not among our baselines because none has runnable public code: CrownViM's repository releases only the backbone module, without training or inference code, configuration files, trained weights or a licence, and we found no released code for the others.
 
-\subsection{Method details}
+\subsection{Method Details}
 \label{app:method}
 
 Registration of the interlaced grid of Equation~\eqref{eq:interlace} is verified independently: a synthetic blob is localised to within one cell across $200$ positions, and the cells of $\widetilde F$ belonging to the unshifted phase reproduce a plain single-pass extraction to floating-point precision, confirming its indexing.
@@ -709,16 +712,13 @@ Pinning the mass to a constant derived from geometry rather than fitted is what 
 Strictly speaking, the procedure is EM-style rather than EM proper: the within-box mean-centring of Equation~\eqref{eq:meancentre}, the contrastive term of Equation~\eqref{eq:contrastive} and the projection of $\rho$ onto the mass and cap constraints each break the correspondence with a joint likelihood, so no objective is monotonically ascended and there is no convergence test: $T$ is fixed at $30$ iterations.
 The constraints are applied as a single rescale followed by the cap, so the cap partly undoes the rescaling: on the deployed fit this leaves a realised mean per-bin mass of $0.690$ against the nominal $0.785$.
 
-The four inputs are what remained after backward elimination from fourteen candidates on validation; tile-level context features were the first removed.
+The four inputs of $\hat s$ (Section~\ref{sec:scorer}) are what remained after backward elimination from fourteen candidates on validation; tile-level context features were the first removed.
 
-\subsection{Supervision and model selection}
+\subsection{Supervision and Model Selection}
 \label{app:selection}
 
 %CHECK masker fit: 120 training tiles (tab:config); canopy raster derives from canopy-class polygons
-No crown polygon is read at any stage of encoding, detection or mask fitting. OAM-TCD's canopy class, which marks groups of trees that annotators could not separate, enters only as a region to ignore. Mask labels are used only on the $108$ validation images held out from the $900$ training images. The prior weight $\alpha$, the concentration $\kappa$, the mask threshold $\tau$ and the radius and $\epsilon$ of the guided filter are selected there, on the boxes of an earlier detector trained on the same images, and were frozen before the DINO-DETR detector was trained; none of these requires refitting. The $4$~px lattice, the box-relative $\tau$ and ranking by the $4$~px posterior were chosen by a hyperparameter sweep of ${\sim}170$ configurations on the same validation images. The learned confidence $\hat s$ is trained on the validation detections with box-match labels and was selected by validation mask AP$_{50}$.
-
-%CHECK test-look history: D1 one pre-registered test run; R2 scored twice, R3 once
-The box-to-mask settings were then evaluated once on the test set in a single pre-specified run. We therefore describe the method as trained without mask supervision but also broadly calibrated for tree crown mask generation on a small held-out set of mask labels as a one-time analysis. We take these to be reasonable `tree crown' hyperparameters and do not attempt to optimise them for use on other datasets.
+The prior weight $\alpha$, the concentration $\kappa$, the mask threshold $\tau$ and the radius and $\epsilon$ of the guided filter are selected on the $108$ validation images (Section~\ref{sec:labels}), on the boxes of an earlier detector trained on the same images, and were frozen before the DINO-DETR detector was trained; none of these requires refitting. The $4$~px lattice, the box-relative $\tau$ and ranking by the $4$~px posterior were chosen by a hyperparameter sweep of ${\sim}170$ configurations on the same validation images. The learned confidence $\hat s$ is trained on the validation detections with box-match labels and was selected by validation mask AP$_{50}$. We therefore describe the method as trained without mask supervision but also broadly calibrated for tree crown mask generation on a small held-out set of mask labels as a one-time analysis. We take these to be reasonable `tree crown' hyperparameters and do not attempt to optimise them for use on other datasets.
 
 \begin{table}[H]
 \footnotesize
@@ -847,7 +847,7 @@ Not applicable & No detector exists for this domain, so no AP is reported and th
 \end{table}
 
 \begin{table}[H]
-\caption{PhenoBench was then selected from GT statistics alone, before any model was run on it. Size is the median object extent in $16$~px encoder patches, fill is the fraction of the box covered by the GT mask, and crowding is the fraction of each box covered by other instances. \label{tab:phenobench-choice}}
+\caption{PhenoBench was selected from GT statistics alone, before any model was run on it. Size is the median object extent in $16$~px encoder patches, fill is the fraction of the box covered by the GT mask, and crowding is the fraction of each box covered by other instances. \label{tab:phenobench-choice}}
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \small\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{Xcccccc}
@@ -863,7 +863,7 @@ PhenoBench validation & $3.8$ & $0.40$ & $0.44$ & $0.04$ & $0.605$ & $0.719$ \\
 \noindent{\footnotesize{PhenoBench size, fill and crowding are from the $60$-image sample used for selection. OAM-TCD is evaluated on detector boxes (Tables~\ref{tab:oamtcd439} and~\ref{tab:samebox}), not from GT boxes.}}
 \end{table}
 
-\subsection{Additional ablations}
+\subsection{Additional Ablations}
 \label{app:ablations}
 
 % source: dino_det/README.md IL-test (2026-11-04/05), results/interlace/interlace_test.json
@@ -920,7 +920,7 @@ Accuracy is flat throughout. Crown IoU spans $0.0035$ across all six fits, withi
 \section{Scoring Protocol and Baseline Configurations}
 \label{app:protocol}
 
-\subsection{Frozen scoring protocol}
+\subsection{Frozen Scoring Protocol}
 
 Every OAM-TCD figure in this paper is produced by one scorer under one configuration, fixed before the baselines were run and unchanged since, apart from a floating-point correction to the IoU thresholds worth $0.0005$ AP$_{50:95}$. The evaluation engine is unmodified \texttt{pycocotools} \texttt{COCOeval}; what follows is its configuration (Table~\ref{tab:protocol}) and the per-row prediction geometry it consumes. Because several settings depart from the COCO defaults, the figures here are internally comparable across rows but \emph{not} directly comparable to numbers published elsewhere for the same checkpoints. The OAM-TCD authors' published $0.432$ against the $0.648$ we measure for their model is the clearest instance, and reflects protocol and proposal budget (Table~\ref{tab:rpn}) rather than a different model.
 
@@ -953,7 +953,7 @@ GT & all $439$ image ids always present, so a method that predicts nothing on a 
 \end{tabularx}
 \end{table}
 
-\subsection{Prediction geometry and per-row deviations}
+\subsection{Prediction Geometry and Per-row Deviations}
 
 No model is forced out of its own distribution; each runs in its native geometry and only the measurement is held fixed. Where we depart from a released configuration, the departure and its reason are given below. Three classes of knob are aligned across rows because the metric requires it: the confidence threshold, the per-image detection budget, and any cap that truncates the ranked list before the scorer sees it. Average precision computed over a censored ranking is not average precision.
 
@@ -986,7 +986,7 @@ LACE (ours)\tnote{e} & $3\times3$ $1024^2$ subtiles at stride $512$, stitched & 
 \end{threeparttable}
 \end{table}
 
-Mask R-CNN detects only what its region proposal network (RPN) proposes, and the released configuration caps that at $512$, half Detectron2's feature pyramid network (FPN) default, against tiles holding up to $422$ crowns. We report Detectron2's own FPN default of $1000$ (\texttt{Base-RCNN-FPN.yaml}), with the released $512$ as a sensitivity in Table~\ref{tab:rpn}. The cap starves rather than rescores: the maximum detection score is identical across settings and the additional proposals arrive entirely as low-confidence tail.
+Mask R-CNN detects only what its region proposal network (RPN) proposes, and the released configuration caps that at $512$, about half Detectron2's feature pyramid network (FPN) default, against tiles holding up to $422$ crowns. We report Detectron2's own FPN default of $1000$ (\texttt{Base-RCNN-FPN.yaml}), with the released $512$ as a sensitivity in Table~\ref{tab:rpn}. The cap starves rather than rescores: the maximum detection score is identical across settings and the additional proposals arrive entirely as low-confidence tail.
 
 \begin{table}[H]
 \caption{Proposal budget of Mask R-CNN (OAM-TCD), canopy-neutral mask AP on the $439$ tiles. Recall is at IoU $0.5$; the second row is the operating point reported in Table~\ref{tab:oamtcd439}.\label{tab:rpn}}
